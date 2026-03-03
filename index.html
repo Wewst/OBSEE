@@ -1091,11 +1091,11 @@
       }
       
       window.TeamApi = {
-        getSumData: function(userId) {
-          return Promise.resolve(api.getTeamSumData(userId));
+        getSumData: async function(userId) {
+          return await api.getTeamSumData(userId);
         },
-        getDeals: function(userId, filter) {
-          var deals = api.loadDeals();
+        getDeals: async function(userId, filter) {
+          var deals = await api.loadDeals();
           var filteredDeals = [];
           
           if (userId) {
@@ -1105,11 +1105,11 @@
           }
           
           filteredDeals.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
-          return Promise.resolve(filteredDeals);
+          return filteredDeals;
         },
-        addDeal: function(username, userId, avatar, createdBy) {
+        addDeal: async function(username, userId, avatar, createdBy) {
           var name = String(username || '').trim().replace(/^@/, '') || 'user';
-          var deals = api.loadDeals();
+          var deals = await api.loadDeals();
           var id = Date.now().toString(36) + Math.random().toString(36).slice(2);
           var usernameFormatted = name.startsWith('@') ? name : '@' + name;
           
@@ -1128,12 +1128,12 @@
           };
           
           deals.push(newDeal);
-          api.saveDeals(deals);
+          await api.saveDeals(deals);
           
-          return Promise.resolve({ ok: true, deals: deals });
+          return { ok: true, deals: deals };
         },
-        updateDealStatus: function(dealId, status, userId) {
-          var deals = api.loadDeals();
+        updateDealStatus: async function(dealId, status, userId) {
+          var deals = await api.loadDeals();
           var dealIndex = deals.findIndex(function(d) { return d.id === dealId; });
           
           if (dealIndex === -1) {
@@ -1148,12 +1148,12 @@
           }
           
           deals[dealIndex].status = status;
-          api.saveDeals(deals);
+          await api.saveDeals(deals);
           
-          return Promise.resolve({ ok: true, deal: deals[dealIndex] });
+          return { ok: true, deal: deals[dealIndex] };
         },
-        deleteDeal: function(dealId, userId) {
-          var deals = api.loadDeals();
+        deleteDeal: async function(dealId, userId) {
+          var deals = await api.loadDeals();
           var dealIndex = deals.findIndex(function(d) { return d.id === dealId; });
           
           if (dealIndex === -1) {
@@ -1168,15 +1168,15 @@
           }
           
           deals.splice(dealIndex, 1);
-          api.saveDeals(deals);
+          await api.saveDeals(deals);
           
-          return Promise.resolve({ ok: true });
+          return { ok: true };
         },
-        getLeaderboard: function() {
-          return Promise.resolve(api.getLeaderboard());
+        getLeaderboard: async function() {
+          return await api.getLeaderboard();
         },
-        getTasks: function() {
-          var tasks = api.loadTasks();
+        getTasks: async function() {
+          var tasks = await api.loadTasks();
           var userId = currentUser.id;
           
           // Фильтруем: показываем только задания, которые пользователь еще не подтвердил
@@ -1189,16 +1189,16 @@
           });
           
           filteredTasks.sort(function(a, b) { return new Date(b.createdAt || b.date) - new Date(a.createdAt || a.date); });
-          return Promise.resolve(filteredTasks);
+          return filteredTasks;
         },
-        createTask: function(title, description, reward) {
+        createTask: async function(title, description, reward) {
           // Только админ может создавать задания (проверка через adminId)
-          var adminId = api.loadAdminId();
+          var adminId = await api.loadAdminId();
           if (!adminId || String(adminId) !== String(currentUser.id)) {
             return Promise.reject({ error: 'Only admin can create tasks' });
           }
           
-          var tasks = api.loadTasks();
+          var tasks = await api.loadTasks();
           var newTask = {
             id: Date.now().toString(36) + Math.random().toString(36).slice(2),
             title: title,
@@ -1210,12 +1210,12 @@
           };
           
           tasks.push(newTask);
-          api.saveTasks(tasks);
+          await api.saveTasks(tasks);
           
-          return Promise.resolve({ ok: true, task: newTask });
+          return { ok: true, task: newTask };
         },
-        updateTask: function(taskId, userId, action, username, avatar) {
-          var tasks = api.loadTasks();
+        updateTask: async function(taskId, userId, action, username, avatar) {
+          var tasks = await api.loadTasks();
           var taskIndex = tasks.findIndex(function(t) { return t.id === taskId; });
           
           if (taskIndex === -1) {
@@ -1254,17 +1254,17 @@
             }
           }
           
-          api.saveTasks(tasks);
+          await api.saveTasks(tasks);
           
-          return Promise.resolve({ ok: true, task: tasks[taskIndex] });
+          return { ok: true, task: tasks[taskIndex] };
         },
-        getGoal: function() {
-          var goals = api.loadGoals();
+        getGoal: async function() {
+          var goals = await api.loadGoals();
           var currentGoal = goals.length > 0 ? goals[goals.length - 1] : null;
-          return Promise.resolve(currentGoal);
+          return currentGoal;
         },
-        saveUser: function(userId, username, avatar) {
-          var users = api.loadUsers();
+        saveUser: async function(userId, username, avatar) {
+          var users = await api.loadUsers();
           var userIdStr = String(userId);
           users[userIdStr] = {
             userId: userIdStr,
@@ -1272,17 +1272,17 @@
             avatar: avatar || null,
             updatedAt: new Date().toISOString()
           };
-          api.saveUsers(users);
+          await api.saveUsers(users);
           
-          return Promise.resolve({ ok: true });
+          return { ok: true };
         },
-        getBonuses: function(userId) {
+        getBonuses: async function(userId) {
           if (!userId) {
             return Promise.reject({ error: 'userId is required' });
           }
           
-          var tasks = api.loadTasks();
-          var withdrawals = api.loadBonusWithdrawals();
+          var tasks = await api.loadTasks();
+          var withdrawals = await api.loadBonusWithdrawals();
           var userIdStr = String(userId);
           
           var lastWithdrawal = withdrawals[userIdStr];
@@ -1316,22 +1316,22 @@
             }
           }
           
-          return Promise.resolve({
+          return {
             totalBonus: totalBonus,
             canWithdraw: canWithdraw,
             timeUntilNext: timeUntilNext,
             lastWithdrawAt: lastWithdrawal ? lastWithdrawal.lastWithdrawAt : null,
             availableTasks: availableTasks
-          });
+          };
         },
-        withdrawBonuses: function(userId) {
+        withdrawBonuses: async function(userId) {
           if (!userId) {
             return Promise.reject({ error: 'userId is required' });
           }
           
-          var tasks = api.loadTasks();
-          var withdrawals = api.loadBonusWithdrawals();
-          var users = api.loadUsers();
+          var tasks = await api.loadTasks();
+          var withdrawals = await api.loadBonusWithdrawals();
+          var users = await api.loadUsers();
           var userIdStr = String(userId);
           
           var lastWithdrawal = withdrawals[userIdStr];
@@ -1377,7 +1377,7 @@
           
           users[userIdStr].withdrawnBonuses = (users[userIdStr].withdrawnBonuses || 0) + totalBonus;
           users[userIdStr].updatedAt = new Date().toISOString();
-          api.saveUsers(users);
+          await api.saveUsers(users);
           
           var newWithdrawnTaskIds = withdrawnTaskIds.concat(taskIdsToWithdraw);
           withdrawals[userIdStr] = {
@@ -1386,13 +1386,13 @@
             amount: totalBonus,
             withdrawnTaskIds: newWithdrawnTaskIds
           };
-          api.saveBonusWithdrawals(withdrawals);
+          await api.saveBonusWithdrawals(withdrawals);
           
-          return Promise.resolve({ 
+          return { 
             ok: true, 
             amount: totalBonus,
             message: 'Бонусы успешно выведены в личный доход'
-          });
+          };
         }
       };
     })();
